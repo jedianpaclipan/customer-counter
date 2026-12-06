@@ -48,7 +48,7 @@ el('day').onchange=render;
 el('arm').onclick=()=>{
   clearInterval(countdown);
   if(mode!=='open'){
-    mode='open';el('arm').textContent='Arm demo';el('motion').disabled=true;
+    stopAlert();mode='open';el('arm').textContent='Arm demo';el('motion').disabled=true;
     el('mode').textContent='Disarmed · store open';
   } else {
     mode='arming';let left=30;el('arm').textContent='Disarm demo';el('mode').textContent='Exit countdown · 30 s';
@@ -58,6 +58,58 @@ el('arm').onclick=()=>{
   for(const id of ['enter','exit']) el(id).disabled=mode!=='open';
 };
 el('motion').onclick=()=>{
+  if(mode!=='armed') return;
+  startAlert();
   mode='alarm';alarmDays[Number(el('day').value)+1]++;el('mode').textContent='After-hours motion detected';el('motion').disabled=true;render();
 };
 render();
+
+let desktopAlert, audio, audible = false, repeatAlarm;
+function updatePermission() {
+  const supported = window.isSecureContext && 'Notification' in window;
+  const permission = supported ? Notification.permission : 'unavailable';
+  el('permit').disabled = permission !== 'default';
+  el('permission').textContent = ({
+    granted:'Desktop notifications allowed.',
+    denied:'Desktop notifications blocked. The alert will appear on this page.',
+    unavailable:'This browser can show the alert on this page.',
+    default:'You can also allow a desktop banner for this demo.'
+  })[permission];
+}
+el('permit').onclick = async () => {
+  try { await Notification.requestPermission(); updatePermission(); }
+  catch { el('permission').textContent='Firefox or your browser could not display the permission prompt.'; }
+};
+function beep() {
+  if (!audible || audio?.state !== 'running') return;
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.frequency.value = 2000;
+  gain.gain.setValueAtTime(0.09,audio.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+0.18);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(); osc.stop(audio.currentTime+0.2);
+}
+el('sound').onclick = async () => {
+  try {
+    audio ||= new AudioContext(); await audio.resume();
+    audible=!audible;
+    el('sound').textContent=audible?'Mute alarm sound':'Enable alarm sound';
+    beep();
+  } catch { el('sound').textContent='Retry alarm sound'; }
+};
+function startAlert() {
+  el('notice').hidden=false;
+  beep(); repeatAlarm=setInterval(beep,750);
+  if (window.Notification?.permission==='granted') {
+    try { desktopAlert=new Notification('Customer Counter · Demo alarm',{
+      body:'After-hours motion detected at the demo doorway.',tag:'counter-demo-motion'
+    }); } catch { el('permission').textContent='Desktop banner unavailable. The alarm is visible on this page.'; }
+  }
+}
+function stopAlert() {
+  clearInterval(repeatAlarm);
+  el('notice').hidden=true;
+  desktopAlert?.close(); desktopAlert=undefined;
+}
+el('dismiss').onclick=()=>{el('notice').hidden=true;el('arm').focus();};
+updatePermission();
