@@ -1,0 +1,31 @@
+CUSTOMER COUNTER | Fresh Windows installation
+
+For a new host with its own database and, optionally, its own ESP32.
+To view an existing store on the same LAN, use the separate Viewer package.
+
+1. Extract the whole ZIP. Install XAMPP for Windows with PHP 8 and MariaDB
+   10.4 or compatible. Start Apache and MySQL. The URLs below assume Apache
+   uses port 80.
+2. Copy the customer-counter folder to C:\xampp\htdocs so dashboard.php is at
+   C:\xampp\htdocs\customer-counter\dashboard.php. Use a fresh destination.
+3. Open http://localhost/phpmyadmin/ and import database\schema.sql on a new
+   installation. This creates empty customer_counter tables.
+4. Open C:\xampp\htdocs\customer-counter\config.php. Set your own local
+   database username, password and port. The template uses port 3306.
+   If XAMPP shows 3307, change 3306 to 3307.
+5. Paste this into PowerShell:
+   & "C:\xampp\php\php.exe" "C:\xampp\htdocs\customer-counter\setup.php"
+   Save the generated owner password and device API key privately.
+6. Open http://localhost/customer-counter/login.php and sign in as owner.
+   For a desktop icon, open the extracted Desktop icon folder and run
+   Create Desktop Icon.cmd. Start XAMPP whenever you want to use the site.
+7. Optional ESP32 setup: open Arduino\CustomerCounterRefactored\CustomerCounterRefactored.ino
+   in Arduino IDE. Install ESP32 board support, ArduinoJson 7, Adafruit GFX
+   Library, Adafruit SSD1306 and their dependencies. In Dashboard.h enter
+   the 2.4 GHz Wi-Fi credentials, the host laptop's Wi-Fi IPv4 address in
+   API_BASE, and the new device key from step 5. Select ESP32 Dev Module
+   and the board's COM port, then upload the .ino. Keep the laptop and ESP32
+   powered on the same LAN. Check Serial Monitor at 115200 baud.
+8. Verify a crossing appears in Traffic records. For the alarm, enable PIR
+   sound in the dashboard, request arm and wait until the device reports Armed.
+   The supplied firmware triggers on after-hours PIR motion. Use Disarm to stop.
